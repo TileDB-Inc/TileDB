@@ -54,15 +54,19 @@ jobs:
       - name: Set variables
         shell: bash
         id: get-values
+        env:
+          REF: ${{ github.head_ref || github.ref_name }}
         run: |
           release_hash=$( echo ${{ github.sha }} | cut -c-7 - )
-          ref=${{ github.head_ref || github.ref_name }}
-          echo "release_version=${ref##*/}-$release_hash" >> $GITHUB_OUTPUT
+          echo "release_version=${REF##*/}-$release_hash" >> $GITHUB_OUTPUT
       - name: "Rename release artifact and create sha256 hash"
+        env:
+          RELEASE_VERSION: ${{ steps.get-values.outputs.release_version }}
         run: |
           mkdir release
-          mv .github/workflows/mingw-w64-tiledb/*.pkg.tar.zst release/tiledb-windows-x86_64-mingw64_ucrt64-${{ steps.get-values.outputs.release_version }}.tar.zst
-          sha256sum release/tiledb-windows-x86_64-mingw64_ucrt64-${{ steps.get-values.outputs.release_version }}.tar.zst > release/tiledb-windows-x86_64-mingw64_ucrt64-${{ steps.get-values.outputs.release_version }}.tar.zst.sha256
+          $name = "tiledb-windows-x86_64-mingw64_ucrt64-${env:RELEASE_VERSION}.tar.zst"
+          mv .github/workflows/mingw-w64-tiledb/*.pkg.tar.zst "release/$name"
+          sha256sum "release/$name" > "release/$name.sha256"
       - name: "Upload binaries"
         uses: actions/upload-artifact@v4
         with:
